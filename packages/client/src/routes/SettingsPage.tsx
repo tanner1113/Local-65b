@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react';
 import { api, errorMessage, isFeatureUnavailable } from '../api/client';
 import type { OcrStatus } from '../api/types';
 import { useHallStatus } from '../components/HallStatus';
-import { RemoteAccessSlot } from '../components/RemoteAccessSlot';
-import { Button, Card, Field, Notice, PageTitle, TextInput } from '../components/ui';
+import { FolderPathField } from '../components/FolderPathField';
+import { RemoteAccessSettings } from '../components/RemoteAccessSettings';
+import { Button, Card, Notice, PageTitle } from '../components/ui';
 
 export function SettingsPage() {
   const { settings, refresh } = useHallStatus();
@@ -108,12 +109,18 @@ export function SettingsPage() {
       <Card className="mt-4">
         <h2 className="text-2xl font-bold text-navy-dark">Folders</h2>
         <div className="mt-4 grid gap-4">
-          <Field label="Working Filing Folder" hint="Example: C:\Local65B-Grievances">
-            <TextInput value={rootPath} onChange={(event) => setRootPath(event.target.value)} />
-          </Field>
-          <Field label="Copier Inbox Folder" hint="The folder the office copier saves scans into. Example: C:\Local65B-Scan-Inbox">
-            <TextInput value={copierInboxPath} onChange={(event) => setCopierInboxPath(event.target.value)} />
-          </Field>
+          <FolderPathField
+            label="Working Filing Folder"
+            hint="Example: C:\Local65B-Grievances"
+            value={rootPath}
+            onChange={setRootPath}
+          />
+          <FolderPathField
+            label="Copier Inbox Folder"
+            hint="The folder the office copier saves scans into. Example: C:\Local65B-Scan-Inbox"
+            value={copierInboxPath}
+            onChange={setCopierInboxPath}
+          />
           <div>
             <Button type="button" onClick={() => void saveFolders()} disabled={busy}>
               Save folders
@@ -160,7 +167,7 @@ export function SettingsPage() {
       </Card>
 
       <div className="mt-4">
-        <RemoteAccessSlot />
+        <RemoteAccessSettings />
       </div>
     </div>
   );

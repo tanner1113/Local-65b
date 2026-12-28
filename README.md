@@ -16,7 +16,7 @@ Every grievance lives in real folders and PDF files:
 | `packages/shared` | Shared TypeScript types and Zod schemas |
 | `packages/server` | Fastify API, real-folder storage, Safe Trash, SQLite FTS5 |
 | `packages/client` | React + Vite + Tailwind shell |
-| `packages/electron` | Electron desktop skeleton |
+| `packages/electron` | Electron desktop shell, tray, folder picker, Windows installer |
 
 ## Scripts
 
@@ -28,6 +28,6 @@ npm test
 npm run dev
 ```
 
-The API listens on `http://127.0.0.1:3847` by default. The Vite client proxies `/api` to that server.
+The API listens on port `3847` by default. After `npm run build`, `npm start` serves the built UI from that same port. During development, the Vite client on `http://127.0.0.1:5173` proxies `/api`.
 
-See the Track 1 handoff in the Project store for feature-worker mount points.
+Plain-English install steps for officers and stewards are in [docs/SETUP-GUIDE.md](docs/SETUP-GUIDE.md).

@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { GRIEVANCE_STATUSES, type Cabinet, type Drawer, type GrievanceStatus, type SearchHit } from '@gfs/shared';
 import { api, errorMessage } from '../api/client';
@@ -20,6 +20,7 @@ export function SearchPage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const { settings } = useHallStatus();
+  const lastSearchKey = useRef('');
 
   useEffect(() => {
     api.listCabinets().then(setCabinets).catch(() => setCabinets([]));
@@ -66,13 +67,16 @@ export function SearchPage() {
 
   useEffect(() => {
     const initial = params.get('q');
-    if (initial) {
-      setQ(initial);
-      void runSearch(initial, params.get('cabinet') ?? '', params.get('drawer') ?? '', params.get('status') ?? '');
+    const key = params.toString();
+    if (!initial || key === lastSearchKey.current) {
+      return;
     }
-    // Run once for the incoming header search.
+    lastSearchKey.current = key;
+    setQ(initial);
+    void runSearch(initial, params.get('cabinet') ?? '', params.get('drawer') ?? '', params.get('status') ?? '');
+    // Re-run when the header search changes the query string.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [params]);
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();

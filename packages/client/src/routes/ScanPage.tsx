@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { api, errorMessage, isFeatureUnavailable } from '../api/client';
 import type { PairInfo, ScannerDevice, ScannerPagePreview } from '../api/types';
 import { emptyDestination, FilingDestination, type FilingDestinationValue } from '../components/FilingDestination';
-import { PhoneScanSlot } from '../components/PhoneScanSlot';
+import { PhoneScanner } from '../components/PhoneScanner';
 import { Button, Card, Field, Notice, PageTitle, SelectInput, TextInput, UnavailableNotice } from '../components/ui';
 import { ensurePdfName } from '../lib/format';
 import { useIsMobile } from '../lib/hooks';
@@ -275,20 +275,9 @@ function PhoneTab({ forcePhone }: { forcePhone: boolean }) {
       });
   }, []);
 
-  const slotProps = useMemo(
-    () => ({
-      mode: 'phone' as const,
-      pairInfo: info,
-      localUrls: info?.localUrls ?? [],
-      remoteUrl: info?.remoteUrl ?? null,
-      qrDataUrl: info?.qrDataUrl ?? null,
-    }),
-    [info],
-  );
-
   return (
     <div className="grid gap-4">
-      {forcePhone ? <PhoneScanSlot {...slotProps} /> : null}
+      {forcePhone ? <PhoneScanner /> : null}
       <Card>
         <h2 className="text-2xl font-bold text-navy-dark">Scan with Phone</h2>
         <p className="mt-2 text-lg text-slate-700">
@@ -329,7 +318,7 @@ function PhoneTab({ forcePhone }: { forcePhone: boolean }) {
           </div>
         ) : null}
       </Card>
-      {!forcePhone ? <PhoneScanSlot {...slotProps} /> : null}
+      {!forcePhone ? <PhoneScanner /> : null}
     </div>
   );
 }

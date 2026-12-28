@@ -2,7 +2,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startServer } from './app.js';
 
-export { buildApp, startServer } from './app.js';
+export { buildApp, startServer, type BuildAppOptions, type BuiltApp } from './app.js';
 export { AppContext } from './context.js';
 export { AppEvents } from './events.js';
 export { FEATURE_PLUGINS, registerCorePlugins, registerFeaturePlugins } from './plugins/registry.js';

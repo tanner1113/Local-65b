@@ -15,6 +15,7 @@
   "dependencies": {
     "@fastify/cors": "^11.1.0",
     "@fastify/multipart": "^9.2.1",
+    "@fastify/static": "^8.3.0",
     "@gfs/shared": "*",
     "better-sqlite3": "^12.4.1",
     "chokidar": "^6.0.1",

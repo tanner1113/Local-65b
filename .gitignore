@@ -18,3 +18,4 @@ packages/shared/dist/
 .gfs-trash/
 tmp/
 .turbo/
+release/

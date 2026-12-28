@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { api, errorMessage, isFeatureUnavailable } from '../api/client';
 import type { BackupDrive, BackupStatusView } from '../api/types';
+import { FolderPathField } from '../components/FolderPathField';
 import { useHallStatus } from '../components/HallStatus';
-import { Button, Card, Field, Notice, PageTitle, TextInput, UnavailableNotice } from '../components/ui';
+import { Button, Card, Notice, PageTitle, UnavailableNotice } from '../components/ui';
 import { backupHealth, backupHealthLabel, pendingBackupCount } from '../lib/backup';
 import { formatWhen } from '../lib/format';
 
@@ -151,9 +152,7 @@ export function BackupPage() {
           </ul>
         )}
         <div className="mt-4 grid gap-3">
-          <Field label="Drive path" hint="Example: E:\">
-            <TextInput value={manualPath} onChange={(event) => setManualPath(event.target.value)} placeholder="E:\" />
-          </Field>
+          <FolderPathField label="Drive path" hint="Example: E:\" value={manualPath} onChange={setManualPath} placeholder="E:\" />
           <div className="flex flex-wrap gap-2">
             <Button
               type="button"
@@ -197,9 +196,12 @@ export function BackupPage() {
           Keep a second copy on another drive
         </label>
         <div className="mt-3">
-          <Field label="Mirror folder">
-            <TextInput value={mirrorPath} onChange={(event) => setMirrorPath(event.target.value)} placeholder="D:\Local65B-Backup" />
-          </Field>
+          <FolderPathField
+            label="Mirror folder"
+            value={mirrorPath}
+            onChange={setMirrorPath}
+            placeholder="D:\Local65B-Backup"
+          />
         </div>
         <div className="mt-3">
           <Button

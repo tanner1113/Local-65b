@@ -6,9 +6,12 @@ import { AppContext, type AppContextOptions } from './context.js';
 import { sendError } from './http.js';
 import { registerCorePlugins, registerFeaturePlugins } from './plugins/registry.js';
 import { defaultConfigPath } from './services/settings-store.js';
+import { registerStaticUi } from './static-ui.js';
 
 export interface BuildAppOptions extends Partial<AppContextOptions> {
   logger?: boolean;
+  serveUi?: boolean;
+  clientDist?: string | null;
 }
 
 export interface BuiltApp {
@@ -40,6 +43,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<BuiltApp>
 
   await registerCorePlugins(app, ctx);
   await registerFeaturePlugins(app, ctx);
+  await registerStaticUi(app, { serveUi: options.serveUi, clientDist: options.clientDist });
 
   app.addHook('onClose', async () => {
     ctx.close();
@@ -48,9 +52,15 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<BuiltApp>
   return { app, ctx };
 }
 
-export async function startServer(options: BuildAppOptions & { host?: string; port?: number } = {}): Promise<BuiltApp> {
-  const built = await buildApp({ ...options, logger: options.logger ?? true });
-  const host = options.host ?? process.env.GFS_HOST ?? DEFAULT_SERVER_HOST;
+export async function startServer(
+  options: BuildAppOptions & { host?: string; port?: number } = {},
+): Promise<BuiltApp> {
+  const serveUi =
+    options.serveUi ??
+    (process.env.GFS_SERVE_UI === '0' || process.env.VITEST === 'true' ? false : true);
+  const built = await buildApp({ ...options, logger: options.logger ?? true, serveUi });
+  const host =
+    options.host ?? process.env.GFS_HOST ?? (serveUi || process.env.GFS_ELECTRON === '1' ? '0.0.0.0' : DEFAULT_SERVER_HOST);
   const port = options.port ?? Number(process.env.GFS_PORT ?? DEFAULT_SERVER_PORT);
   await built.app.listen({ host, port });
   return built;

@@ -1,5 +1,6 @@
 import { Button } from './ui';
 import { printUrl } from '../lib/format';
+import { PdfCanvas } from './PdfCanvas';
 
 interface PdfViewerProps {
   title: string;
@@ -29,16 +30,7 @@ export function PdfViewer({ title, streamUrl, downloadUrl }: PdfViewerProps) {
           Print
         </Button>
       </div>
-      <iframe title={title} src={streamUrl} className="min-h-[24rem] w-full flex-1 bg-white" />
-      <object data={streamUrl} type="application/pdf" className="hidden">
-        <p className="p-4 text-base">
-          This computer cannot show the PDF inside the page.{' '}
-          <a className="font-bold text-navy underline" href={streamUrl} target="_blank" rel="noreferrer">
-            Open the PDF
-          </a>{' '}
-          or use Download.
-        </p>
-      </object>
+      <PdfCanvas url={streamUrl} title={title} />
     </div>
   );
 }

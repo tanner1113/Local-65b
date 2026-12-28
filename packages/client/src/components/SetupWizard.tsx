@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { api, errorMessage } from '../api/client';
+import { FolderPathField } from './FolderPathField';
 import { useHallStatus } from './HallStatus';
-import { Button, Card, Field, Notice, TextInput } from './ui';
+import { Button, Card, Notice } from './ui';
 
 export function SetupWizard() {
   const { settings, refresh } = useHallStatus();
@@ -39,14 +40,12 @@ export function SetupWizard() {
         inside that folder. Example: C:\Local65B-Grievances
       </p>
       <div className="mt-4 grid gap-3">
-        <Field label="Filing folder">
-          <TextInput
-            value={rootPath}
-            onChange={(event) => setRootPath(event.target.value)}
-            placeholder="C:\Local65B-Grievances"
-            autoComplete="off"
-          />
-        </Field>
+        <FolderPathField
+          label="Filing folder"
+          value={rootPath}
+          onChange={setRootPath}
+          placeholder="C:\Local65B-Grievances"
+        />
         {error ? <Notice tone="error">{error}</Notice> : null}
         <div>
           <Button type="button" onClick={() => void save()} disabled={busy}>

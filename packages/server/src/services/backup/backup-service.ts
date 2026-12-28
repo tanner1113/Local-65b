@@ -9,6 +9,7 @@ import { backupDebounceMs, backupPollIntervalMs, backupWatcherDisabled } from '.
 import { BackupHistoryStore, BackupManifestStore } from './history-store.js';
 import {
   countPendingAgainstManifest,
+  filesDiffer,
   manifestFromInventory,
   walkBackupTree,
 } from './inventory.js';
@@ -311,14 +312,18 @@ export class BackupService {
       const targetRoot = usbBackupRoot(connected.path, BACKUP_FOLDER_NAME);
       const result = await syncWorkingRootToTarget({ sourceRoot: rootPath, targetRoot });
       this.manifestStore.save(manifestFromInventory(walkBackupTree(rootPath)));
-      this.recordHistory({
-        timestamp: new Date().toISOString(),
-        target: 'usb',
-        copied: result.copied,
-        archived: result.archived,
-        status: 'ok',
-      });
-      this.lastSyncedAt = new Date().toISOString();
+      if (result.copied > 0 || result.archived > 0) {
+        this.recordHistory({
+          timestamp: new Date().toISOString(),
+          target: 'usb',
+          copied: result.copied,
+          archived: result.archived,
+          status: 'ok',
+        });
+        this.lastSyncedAt = new Date().toISOString();
+      } else if (!this.lastSyncedAt) {
+        this.lastSyncedAt = new Date().toISOString();
+      }
       return result;
     } catch (error) {
       const message = error instanceof Error ? error.message : 'USB backup sync failed';
@@ -397,7 +402,7 @@ export class BackupService {
     const source = walkBackupTree(rootPath);
     if (connected) {
       const targetRoot = usbBackupRoot(connected.path, BACKUP_FOLDER_NAME);
-      this.pendingFilesCount = countPendingAgainstLiveTarget(source, targetRoot);
+      this.pendingFilesCount = await countPendingAgainstLiveTarget(rootPath, source, targetRoot);
     } else {
       this.pendingFilesCount = countPendingAgainstManifest(source, this.manifestStore.load());
     }
@@ -467,10 +472,11 @@ export class BackupService {
   }
 }
 
-function countPendingAgainstLiveTarget(
+async function countPendingAgainstLiveTarget(
+  sourceRoot: string,
   source: ReturnType<typeof walkBackupTree>,
   targetRoot: string,
-): number {
+): Promise<number> {
   if (!directoryIsPresent(targetRoot)) {
     return source.files.size;
   }
@@ -478,7 +484,9 @@ function countPendingAgainstLiveTarget(
   let pending = 0;
   for (const [relativePath, fingerprint] of source.files) {
     const existing = target.files.get(relativePath);
-    if (!existing || existing.sizeBytes !== fingerprint.sizeBytes || Math.abs(existing.mtimeMs - fingerprint.mtimeMs) > 2000) {
+    const sourcePath = path.join(sourceRoot, ...relativePath.split('/'));
+    const targetPath = path.join(targetRoot, ...relativePath.split('/'));
+    if (await filesDiffer(sourcePath, targetPath, fingerprint, existing)) {
       pending += 1;
     }
   }

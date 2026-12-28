@@ -1,4 +1,5 @@
 import type { AppSettings, AppSettingsUpdate, Cabinet, Drawer, GrievanceFile, RemoteRole } from '@gfs/shared';
+import { redirectIfUnauthorized } from '../lib/auth-redirect';
 
 export interface AuthStatus {
   authenticated: boolean;
@@ -58,6 +59,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     ...init,
   });
   if (!response.ok) {
+    redirectIfUnauthorized(response.status);
     const body = (await response.json().catch(() => null)) as { error?: string; message?: string } | null;
     throw new RemoteApiError(
       response.status,

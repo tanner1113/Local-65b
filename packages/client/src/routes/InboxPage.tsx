@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { CopierInboxItem } from '@gfs/shared';
 import { api, errorMessage, isFeatureUnavailable } from '../api/client';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { PdfCanvas } from '../components/PdfCanvas';
 import { emptyDestination, FilingDestination, type FilingDestinationValue } from '../components/FilingDestination';
 import { useHallStatus } from '../components/HallStatus';
 import { Button, Card, Notice, PageTitle, UnavailableNotice } from '../components/ui';
@@ -168,7 +169,7 @@ export function InboxPage() {
                       className="max-h-[36rem] w-full object-contain"
                     />
                   ) : (
-                    <iframe title={selected.filename} src={api.inboxPreviewUrl(selected.id)} className="h-[36rem] w-full bg-white" />
+                    <PdfCanvas url={api.inboxPreviewUrl(selected.id)} title={selected.filename} />
                   )}
                 </div>
               </Card>

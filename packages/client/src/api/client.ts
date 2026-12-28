@@ -10,6 +10,7 @@ import type {
   SearchQuery,
   SearchResponse,
 } from '@gfs/shared';
+import { redirectIfUnauthorized } from '../lib/auth-redirect';
 import type {
   AuthStatus,
   BackupDrivesResponse,
@@ -92,6 +93,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     ...init,
   });
   if (!response.ok) {
+    redirectIfUnauthorized(response.status);
     throw await parseError(response);
   }
   if (response.status === 204) {
@@ -111,6 +113,7 @@ async function requestBlob(path: string, init?: RequestInit): Promise<Blob> {
     ...init,
   });
   if (!response.ok) {
+    redirectIfUnauthorized(response.status);
     throw await parseError(response);
   }
   return response.blob();

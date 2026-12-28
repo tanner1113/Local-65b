@@ -24,7 +24,7 @@ export function backupHealth(status: BackupStatusView | null | undefined): Backu
     return 'synced';
   }
   if (state === 'pending' || state === 'waiting') {
-    return 'waiting';
+    return status.usbConnected ? 'syncing' : 'waiting';
   }
   if (!status.usbPaired || state === 'unconfigured' || state === 'unpaired' || state === 'idle') {
     return status.usbPaired && !status.usbConnected ? 'waiting' : 'unconfigured';
