@@ -1,0 +1,42 @@
+appId: org.usw.local65b.gfs
+productName: Local 65B Grievance File System
+copyright: USW Local 65B
+directories:
+  app: packages/electron
+  output: release
+  buildResources: packages/electron/assets
+files:
+  - dist/**/*
+  - package.json
+  - assets/icon.png
+extraResources:
+  - from: packages/client/dist
+    to: client
+  - from: packages/electron/assets/icon.png
+    to: icon.png
+asar: true
+asarUnpack:
+  - "**/*.node"
+  - "**/better-sqlite3/**"
+  - "**/sharp/**"
+  - "**/@img/**"
+  - "**/pdfjs-dist/**"
+  - "**/tesseract.js/**"
+  - "**/tesseract.js-core/**"
+npmRebuild: true
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+  icon: packages/electron/assets/icon.png
+  artifactName: Local-65B-Grievance-File-System-Setup-${version}.${ext}
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Local 65B Grievance File System
+  installerIcon: packages/electron/assets/icon.png
+  uninstallerIcon: packages/electron/assets/icon.png
+  deleteAppDataOnUninstall: false

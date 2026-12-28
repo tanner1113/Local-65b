@@ -1,0 +1,25 @@
+{
+  "name": "local-65b-gfs",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Local 65B Grievance File System",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run build -w @gfs/shared && concurrently -n shared,server,client -c blue,green,magenta \"npm run dev -w @gfs/shared\" \"npm run dev -w @gfs/server\" \"npm run dev -w @gfs/client\"",
+    "typecheck": "npm run build -w @gfs/shared && npm run build -w @gfs/server && npm run typecheck --workspaces --if-present",
+    "build": "npm run build -w @gfs/shared && npm run build -w @gfs/server && npm run build -w @gfs/client && npm run build -w @gfs/electron",
+    "test": "npm run test --workspaces --if-present",
+    "start": "npm run start -w @gfs/server",
+    "dist:win": "npm run build && electron-builder --win nsis --config electron-builder.yml"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1",
+    "electron-builder": "^26.18.0",
+    "typescript": "^5.9.3"
+  }
+}
