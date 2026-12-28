@@ -35,6 +35,21 @@ export function backupHealth(status: BackupStatusView | null | undefined): Backu
   return 'unconfigured';
 }
 
+export function backupHealthCardClass(health: BackupHealth): string {
+  switch (health) {
+    case 'synced':
+      return 'border-2 border-green-800 bg-green-50 text-green-950';
+    case 'syncing':
+      return 'border-2 border-steel bg-steel-soft text-navy-dark';
+    case 'waiting':
+      return 'border-2 border-amber-600 bg-amber-100 text-amber-950';
+    case 'error':
+      return 'border-2 border-red-800 bg-red-50 text-red-950';
+    default:
+      return 'border-2 border-slate-400 bg-white text-navy-dark';
+  }
+}
+
 export function backupHealthLabel(health: BackupHealth): string {
   switch (health) {
     case 'synced':

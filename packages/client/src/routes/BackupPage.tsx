@@ -4,7 +4,7 @@ import type { BackupDrive, BackupStatusView } from '../api/types';
 import { FolderPathField } from '../components/FolderPathField';
 import { useHallStatus } from '../components/HallStatus';
 import { Button, Card, Notice, PageTitle, UnavailableNotice } from '../components/ui';
-import { backupHealth, backupHealthLabel, pendingBackupCount } from '../lib/backup';
+import { backupHealth, backupHealthCardClass, backupHealthLabel, pendingBackupCount } from '../lib/backup';
 import { formatWhen } from '../lib/format';
 
 export function BackupPage() {
@@ -79,8 +79,7 @@ export function BackupPage() {
 
   const health = backupHealth(status);
   const pending = pendingBackupCount(status);
-  const healthTone =
-    health === 'synced' ? 'bg-ok text-white' : health === 'error' ? 'bg-red-800 text-white' : 'bg-amber-300 text-amber-950';
+  const healthTone = backupHealthCardClass(health);
 
   return (
     <div>
@@ -91,10 +90,10 @@ export function BackupPage() {
       <Card className={`mt-4 ${healthTone}`}>
         <p className="text-sm font-bold uppercase tracking-wide">Backup health</p>
         <h2 className="mt-1 text-3xl font-bold">{backupHealthLabel(health)}</h2>
-        <p className="mt-2 text-lg">
+        <p className="mt-2 text-lg font-medium">
           {pending > 0 ? `${pending} files waiting to copy.` : 'No files waiting.'}
         </p>
-        {status?.lastSyncedAt ? <p className="mt-1 text-base">Last sync: {formatWhen(status.lastSyncedAt)}</p> : null}
+        {status?.lastSyncedAt ? <p className="mt-1 text-base font-medium">Last sync: {formatWhen(status.lastSyncedAt)}</p> : null}
         {status?.lastError ? <p className="mt-1 text-base font-semibold">{status.lastError}</p> : null}
         <div className="mt-4">
           <Button

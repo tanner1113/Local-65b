@@ -10,7 +10,17 @@ export function PageTitle({ title, detail }: { title: string; detail?: string })
 }
 
 export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <section className={`rounded-2xl border border-slate-300 bg-white p-5 shadow-sm ${className}`}>{children}</section>;
+  const hasCustomBackground = /(?:^|\s)bg-/.test(className);
+  const hasCustomBorder = /(?:^|\s)border-(?!solid|dashed|dotted|none|\d)/.test(className);
+  return (
+    <section
+      className={`rounded-2xl p-5 shadow-sm ${hasCustomBorder ? '' : 'border border-slate-300'} ${
+        hasCustomBackground ? '' : 'bg-white'
+      } ${className}`}
+    >
+      {children}
+    </section>
+  );
 }
 
 export function Notice({

@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { backupHealth, backupHealthLabel, pendingBackupCount, shouldShowBackupBanner } from '../src/lib/backup.ts';
+import {
+  backupHealth,
+  backupHealthCardClass,
+  backupHealthLabel,
+  pendingBackupCount,
+  shouldShowBackupBanner,
+} from '../src/lib/backup.ts';
 import { fileHref, originalLocationLabel, trashKindLabel } from '../src/lib/format.ts';
 import { splitMarkedSnippet } from '../src/lib/snippet.ts';
 
@@ -36,6 +42,14 @@ test('backup banner shows only when the USB drive is unplugged and files are wai
     }),
     false,
   );
+});
+
+test('backup health cards keep dark text on a tinted background', () => {
+  for (const health of ['synced', 'syncing', 'waiting', 'unconfigured', 'error'] as const) {
+    const classes = backupHealthCardClass(health);
+    assert.match(classes, /text-(green-950|navy-dark|amber-950|red-950)/);
+    assert.doesNotMatch(classes, /text-white/);
+  }
 });
 
 test('backup health labels stay plain English', () => {
