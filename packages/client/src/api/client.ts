@@ -10,18 +10,89 @@ import type {
   SearchQuery,
   SearchResponse,
 } from '@gfs/shared';
+import type {
+  AuthStatus,
+  BackupDrivesResponse,
+  BackupStatusView,
+  BackupSyncResult,
+  FromImagesResult,
+  InboxFileBody,
+  InboxListResponse,
+  IndexRebuildResult,
+  MirrorUpdateResult,
+  OcrPendingResponse,
+  OcrRunResult,
+  OcrStatus,
+  PacketExportBody,
+  PairInfo,
+  PairUsbResult,
+  ScannerDevicesResponse,
+  ScannerSaveBody,
+  ScannerScanBody,
+  ScannerScanResponse,
+  UnpairUsbResult,
+} from './types';
+
+export class ApiError extends Error {
+  readonly status: number;
+  readonly code: string;
+  readonly unavailable: boolean;
+
+  constructor(status: number, code: string, message: string) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.code = code;
+    this.unavailable = status === 501 || (status === 404 && code !== 'NOT_FOUND');
+  }
+}
+
+export function isFeatureUnavailable(error: unknown): boolean {
+  return error instanceof ApiError && error.unavailable;
+}
+
+export function errorMessage(error: unknown): string {
+  if (error instanceof ApiError) {
+    if (error.code === 'ROOT_NOT_CONFIGURED') {
+      return 'Choose the filing folder first. You can do that at the top of the page or in Settings.';
+    }
+    if (error.unavailable) {
+      return 'This tool is not connected yet. The rest of the filing system still works.';
+    }
+    return error.message;
+  }
+  if (error instanceof Error) {
+    if (error.message === 'Failed to fetch') {
+      return 'The grievance files program is not responding. Make sure it is running on this computer.';
+    }
+    return error.message;
+  }
+  return 'Something went wrong. Please try again.';
+}
+
+async function parseError(response: Response): Promise<ApiError> {
+  const body = (await response.json().catch(() => null)) as { message?: string; error?: string } | null;
+  const code = body?.error ?? String(response.status);
+  const message = body?.message ?? `The request could not be completed (${response.status}).`;
+  return new ApiError(response.status, code, message);
+}
+
+function requestHeaders(init?: RequestInit): HeadersInit {
+  const hasJsonBody = init?.body !== undefined && !(init.body instanceof FormData);
+  return {
+    ...(hasJsonBody ? { 'Content-Type': 'application/json' } : {}),
+    ...(init?.headers ?? {}),
+  };
+}
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(path, {
-    headers: {
-      ...(init?.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
-      ...(init?.headers ?? {}),
-    },
+    credentials: 'include',
+    headers: requestHeaders(init),
     ...init,
   });
   if (!response.ok) {
-    const body = (await response.json().catch(() => null)) as { message?: string } | null;
-    throw new Error(body?.message ?? `Request failed: ${response.status}`);
+    throw await parseError(response);
   }
   if (response.status === 204) {
     return undefined as T;
@@ -33,8 +104,36 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return undefined as T;
 }
 
+async function requestBlob(path: string, init?: RequestInit): Promise<Blob> {
+  const response = await fetch(path, {
+    credentials: 'include',
+    headers: requestHeaders(init),
+    ...init,
+  });
+  if (!response.ok) {
+    throw await parseError(response);
+  }
+  return response.blob();
+}
+
 function encode(value: string): string {
   return encodeURIComponent(value);
+}
+
+function cabinetPath(cabinet: string): string {
+  return `/api/cabinets/${encode(cabinet)}`;
+}
+
+function drawerPath(cabinet: string, drawer: string): string {
+  return `${cabinetPath(cabinet)}/drawers/${encode(drawer)}`;
+}
+
+function filePath(cabinet: string, drawer: string, file: string): string {
+  return `${drawerPath(cabinet, drawer)}/files/${encode(file)}`;
+}
+
+function documentPath(cabinet: string, drawer: string, file: string, filename: string): string {
+  return `${filePath(cabinet, drawer, file)}/documents/${encode(filename)}`;
 }
 
 export const api = {
@@ -46,53 +145,60 @@ export const api = {
   listCabinets: () => request<Cabinet[]>('/api/cabinets'),
   createCabinet: (name: string) =>
     request<Cabinet>('/api/cabinets', { method: 'POST', body: JSON.stringify({ name }) }),
-  getCabinet: (cabinet: string) => request<Cabinet>(`/api/cabinets/${encode(cabinet)}`),
+  getCabinet: (cabinet: string) => request<Cabinet>(cabinetPath(cabinet)),
+  renameCabinet: (cabinet: string, name: string) =>
+    request<Cabinet>(cabinetPath(cabinet), { method: 'PATCH', body: JSON.stringify({ name }) }),
+  trashCabinet: (cabinet: string) => request<SafeTrashItem>(cabinetPath(cabinet), { method: 'DELETE' }),
 
-  listDrawers: (cabinet: string) => request<Drawer[]>(`/api/cabinets/${encode(cabinet)}/drawers`),
+  listDrawers: (cabinet: string) => request<Drawer[]>(`${cabinetPath(cabinet)}/drawers`),
   createDrawer: (cabinet: string, name: string) =>
-    request<Drawer>(`/api/cabinets/${encode(cabinet)}/drawers`, {
+    request<Drawer>(`${cabinetPath(cabinet)}/drawers`, {
       method: 'POST',
       body: JSON.stringify({ name }),
     }),
+  getDrawer: (cabinet: string, drawer: string) => request<Drawer>(drawerPath(cabinet, drawer)),
+  renameDrawer: (cabinet: string, drawer: string, name: string) =>
+    request<Drawer>(drawerPath(cabinet, drawer), { method: 'PATCH', body: JSON.stringify({ name }) }),
+  trashDrawer: (cabinet: string, drawer: string) =>
+    request<SafeTrashItem>(drawerPath(cabinet, drawer), { method: 'DELETE' }),
 
-  listFiles: (cabinet: string, drawer: string) =>
-    request<GrievanceFile[]>(`/api/cabinets/${encode(cabinet)}/drawers/${encode(drawer)}/files`),
+  listFiles: (cabinet: string, drawer: string) => request<GrievanceFile[]>(`${drawerPath(cabinet, drawer)}/files`),
   createFile: (cabinet: string, drawer: string, name: string) =>
-    request<GrievanceFile>(`/api/cabinets/${encode(cabinet)}/drawers/${encode(drawer)}/files`, {
+    request<GrievanceFile>(`${drawerPath(cabinet, drawer)}/files`, {
       method: 'POST',
       body: JSON.stringify({ name }),
     }),
   getFile: (cabinet: string, drawer: string, file: string) =>
-    request<GrievanceFile>(
-      `/api/cabinets/${encode(cabinet)}/drawers/${encode(drawer)}/files/${encode(file)}`,
-    ),
+    request<GrievanceFile>(filePath(cabinet, drawer, file)),
+  renameFile: (cabinet: string, drawer: string, file: string, name: string) =>
+    request<GrievanceFile>(filePath(cabinet, drawer, file), {
+      method: 'PATCH',
+      body: JSON.stringify({ name }),
+    }),
+  trashFile: (cabinet: string, drawer: string, file: string) =>
+    request<SafeTrashItem>(filePath(cabinet, drawer, file), { method: 'DELETE' }),
 
   listDocuments: (cabinet: string, drawer: string, file: string) =>
-    request<PdfDocument[]>(
-      `/api/cabinets/${encode(cabinet)}/drawers/${encode(drawer)}/files/${encode(file)}/documents`,
-    ),
+    request<PdfDocument[]>(`${filePath(cabinet, drawer, file)}/documents`),
   uploadDocument: (cabinet: string, drawer: string, file: string, pdf: File) => {
     const body = new FormData();
     body.append('file', pdf);
-    return request<PdfDocument>(
-      `/api/cabinets/${encode(cabinet)}/drawers/${encode(drawer)}/files/${encode(file)}/documents`,
-      { method: 'POST', body },
-    );
+    return request<PdfDocument>(`${filePath(cabinet, drawer, file)}/documents`, { method: 'POST', body });
   },
+  trashDocument: (cabinet: string, drawer: string, file: string, filename: string) =>
+    request<SafeTrashItem>(documentPath(cabinet, drawer, file, filename), { method: 'DELETE' }),
   documentStreamUrl: (cabinet: string, drawer: string, file: string, filename: string) =>
-    `/api/cabinets/${encode(cabinet)}/drawers/${encode(drawer)}/files/${encode(file)}/documents/${encode(filename)}/stream`,
+    `${documentPath(cabinet, drawer, file, filename)}/stream`,
   documentDownloadUrl: (cabinet: string, drawer: string, file: string, filename: string) =>
-    `/api/cabinets/${encode(cabinet)}/drawers/${encode(drawer)}/files/${encode(file)}/documents/${encode(filename)}/download`,
+    `${documentPath(cabinet, drawer, file, filename)}/download`,
 
   getMetadata: (cabinet: string, drawer: string, file: string) =>
-    request<GrievanceMetadata>(
-      `/api/cabinets/${encode(cabinet)}/drawers/${encode(drawer)}/files/${encode(file)}/metadata`,
-    ),
+    request<GrievanceMetadata>(`${filePath(cabinet, drawer, file)}/metadata`),
   saveMetadata: (cabinet: string, drawer: string, file: string, metadata: GrievanceMetadata) =>
-    request<GrievanceMetadata>(
-      `/api/cabinets/${encode(cabinet)}/drawers/${encode(drawer)}/files/${encode(file)}/metadata`,
-      { method: 'PUT', body: JSON.stringify(metadata) },
-    ),
+    request<GrievanceMetadata>(`${filePath(cabinet, drawer, file)}/metadata`, {
+      method: 'PUT',
+      body: JSON.stringify(metadata),
+    }),
 
   search: (query: SearchQuery) => {
     const params = new URLSearchParams();
@@ -106,4 +212,51 @@ export const api = {
 
   listTrash: () => request<SafeTrashItem[]>('/api/trash'),
   restoreTrash: (id: string) => request<SafeTrashItem>(`/api/trash/${encode(id)}/restore`, { method: 'POST' }),
+  deleteTrashForever: (id: string) => request<SafeTrashItem>(`/api/trash/${encode(id)}`, { method: 'DELETE' }),
+
+  rebuildIndex: () => request<IndexRebuildResult>('/api/index/rebuild', { method: 'POST' }),
+  ocrPending: () => request<OcrPendingResponse>('/api/ocr/pending'),
+  ocrStatus: () => request<OcrStatus>('/api/ocr/status'),
+  runOcr: () => request<OcrRunResult>('/api/ocr/run', { method: 'POST' }),
+
+  listInbox: () => request<InboxListResponse>('/api/inbox'),
+  inboxPreviewUrl: (id: string) => `/api/inbox/${encode(id)}/preview`,
+  fileInboxItem: (id: string, body: InboxFileBody) =>
+    request<{ document: PdfDocument }>(`/api/inbox/${encode(id)}/file`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+  trashInboxItem: (id: string) => request<{ ok: true }>(`/api/inbox/${encode(id)}`, { method: 'DELETE' }),
+
+  fromImages: (body: FormData) => request<FromImagesResult>('/api/pdf/from-images', { method: 'POST', body }),
+  exportPacket: (body: PacketExportBody) =>
+    requestBlob('/api/pdf/packet', { method: 'POST', body: JSON.stringify(body) }),
+
+  scannerDevices: () => request<ScannerDevicesResponse>('/api/scanner/devices'),
+  scannerScan: (body: ScannerScanBody) =>
+    request<ScannerScanResponse>('/api/scanner/scan', { method: 'POST', body: JSON.stringify(body) }),
+  scannerPageUrl: (pageId: string) => `/api/scanner/pages/${encode(pageId)}`,
+  saveScannerJob: (jobId: string, body: ScannerSaveBody) =>
+    request<{ document: PdfDocument }>(`/api/scanner/jobs/${encode(jobId)}/save`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+
+  backupStatus: () => request<BackupStatusView>('/api/backup/status'),
+  backupDrives: () => request<BackupDrivesResponse>('/api/backup/drives'),
+  pairUsb: (drivePath: string, label?: string) =>
+    request<PairUsbResult>('/api/backup/pair-usb', {
+      method: 'POST',
+      body: JSON.stringify(label ? { drivePath, label } : { drivePath }),
+    }),
+  unpairUsb: () => request<UnpairUsbResult>('/api/backup/pair-usb', { method: 'DELETE' }),
+  updateMirror: (enabled: boolean, mirrorPath: string | null) =>
+    request<MirrorUpdateResult>('/api/backup/mirror', {
+      method: 'PUT',
+      body: JSON.stringify({ enabled, mirrorPath }),
+    }),
+  syncBackup: () => request<BackupSyncResult>('/api/backup/sync', { method: 'POST' }),
+
+  pairInfo: () => request<PairInfo>('/api/pair/info'),
+  authStatus: () => request<AuthStatus>('/api/auth/status'),
 };
